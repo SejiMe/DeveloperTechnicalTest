@@ -10,6 +10,7 @@ var builder = WebApplication.CreateBuilder(args);
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddCoffeeBrewer();
 
 
@@ -18,9 +19,10 @@ var app = builder.Build();
 // Configure the HTTP request pipeline.
 
 
-app.MapGet("brew-coffee", Results<Ok<CoffeeResponse>, StatusCodeHttpResult>(IBrewedCoffee _brewer)=>
+app.MapGet("brew-coffee", Results<Ok<CoffeeResponse>, StatusCodeHttpResult>(IBrewedCoffee _brewer, TimeProvider timeProvider)=>
 {
-    DateOnly date = DateOnly.FromDateTime(DateTime.UtcNow);
+    DateTime utcNow = timeProvider.GetUtcNow().UtcDateTime;
+    DateOnly date = DateOnly.FromDateTime(utcNow);
     if(IsAprilFoolDay.Check(date))
         return TypedResults.StatusCode(StatusCodes.Status418ImATeapot);
 
@@ -32,7 +34,7 @@ app.MapGet("brew-coffee", Results<Ok<CoffeeResponse>, StatusCodeHttpResult>(IBre
     }
         
     
-    CoffeeResponse objj = new("Your piping hot coffee is ready", DateTime.UtcNow) ;
+    CoffeeResponse objj = new("Your piping hot coffee is ready", utcNow) ;
     return TypedResults.Ok(objj);
     
 });
@@ -48,3 +50,4 @@ app.UseHttpsRedirection();
 
 app.Run();
 public record CoffeeResponse(string message, DateTime prepared);
+public partial class Program;
